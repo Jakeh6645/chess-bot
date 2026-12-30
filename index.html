@@ -108,8 +108,17 @@ h1{font-size:20px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+window.PieceLooks={
+  Classic:{w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'},b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}},
+  Outline:{w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'},b:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'}},
+  Letters:{w:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'},b:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'}},
+  Symbols:{w:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'},b:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'}},
+  Minimal:{w:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'},b:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'}}
+};
+window.pieceStyle='Classic';
 if(typeof Chess==='undefined'){$('status').textContent='The game didn’t load. Check your connection and reload.'}else{
-const game=new Chess(),V={p:100,n:320,b:330,r:500,q:900,k:0},G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},F='abcdefgh';
+const game=new Chess(),V={p:100,n:320,b:330,r:500,q:900,k:0},F='abcdefgh';
+const pieceGlyph=(color,type)=>{const look=window.PieceLooks[window.pieceStyle]||window.PieceLooks.Classic;return look[color][type]};
 let me='b',sel=null,timer=null,R=null,job=0,rating=500,done=false,undone=false,resigned=false;
 const BOTS=[['Pip',250],['Mabel',450],['Otto',700],['Vera',900],['Sterling',1100],['Coach',null],['Titan',1200],['Stockfish 1',1200],['Stockfish 2',1500],['Stockfish 3',1800],['Stockfish 4',2100],['Stockfish 5',2400],['Stockfish 6',2800]],KEY='practiceChess';
 function save(){try{localStorage.setItem(KEY,JSON.stringify({h:game.history(),tc,left,flag,me,level:$('level').value,rating,done,undone,resigned}))}catch(e){}}
@@ -121,7 +130,7 @@ sync();clocks();
 $('rev').textContent=resigned||game.game_over()?'Review':'Resign';
 if(game.game_over())rate(game.in_checkmate()?(game.turn()===me?0:1):.5);
 const bot=BOTS[+$('level').value],got={w:'',b:''},h=game.history({verbose:true});
-h.forEach(m=>{if(m.captured)got[m.color]+=G[m.captured]+'\uFE0E'});
+h.forEach(m=>{if(m.captured)got[m.color]+=pieceGlyph(m.color,m.captured)+'\uFE0E'});
 let diff=0;game.board().forEach(r=>r.forEach(p=>{if(p)diff+=(p.color===me?1:-1)*Math.round(V[p.type]/100)}));
 $('botName').textContent=bot[0]+' ('+(bot[1]??rating)+')';
 let who='';try{who=localStorage.getItem('chessName')||''}catch(e){}
@@ -200,7 +209,7 @@ panels();
 $('status').textContent=flag?(flag===me?'You ran out of time.':'The bot ran out of time. You win!'):resigned?'You resigned. Tap New game to play again.':game.in_checkmate()?(game.turn()===me?'Checkmate. The bot wins.':'Checkmate. You win!'):game.in_draw()?'Draw.':game.turn()===me?(game.in_check()?'You’re in check.':'Your move. You’re '+(me==='w'?'White.':'Black.')):'Bot is thinking…'}
 function paint(pos,marks,click,b=$('board'),view=me){b.textContent='';
 for(let i=0;i<64;i++){const n=view==='w'?i:63-i,r=n>>3,f=n%8,sq=F[f]+(8-r),p=pos.get(sq),el=document.createElement('button');
-el.textContent=p?G[p.type]+'\uFE0E':'';el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
+el.textContent=p?pieceGlyph(p.color,p.type)+'\uFE0E':'';el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
 el.className=[(r+f)%2?'d':'',p&&p.color==='w'?'w':'',marks[sq]||''].join(' ');el.onclick=()=>click(sq);b.appendChild(el)}}
 function tap(sq){
 if(R)return;
@@ -488,20 +497,25 @@ const g=group(bots,title);ids.forEach(i=>chip(g,BOTS[i][0].replace('Stockfish','
 for(const [title,list] of Object.entries(TIMES)){const g=group(times,title);list.forEach(t=>chip(g,label(t),'',label(t)===label(tc),()=>tc=t))}
 const bot=BOTS[+$('level').value];$('chosenBot').textContent=bot[0]+(bot[1]?' (~'+bot[1]+')':' (matches you)');$('chosenTime').textContent=label(tc)}
 load();picker();draw();next();
+document.addEventListener('pieceStyleChanged',()=>draw());
 }
 </script>
 <script>
 (()=>{const T={Green:['#ebecd0','#739552'],Wood:['#f0d9b5','#a8754f'],Ocean:['#dee8ee','#4f7f9f'],Purple:['#ece7f4','#8266a8'],Pink:['#fbe7ec','#c46b86'],Slate:['#dfe1e3','#69727c']};
 const play=document.getElementById('play'),box=document.createElement('details');
-box.innerHTML='<summary>⚙\uFE0E Settings</summary><p>Board theme</p><div class="bar"></div><p>Background</p><div class="bar"></div>';
+box.innerHTML='<summary>⚙\uFE0E Settings</summary><p>Board theme</p><div class="bar"></div><p>Background</p><div class="bar"></div><p>Piece style</p><div class="bar"></div>';
 play.append(document.getElementById('new').parentNode,box);
-const [a,b]=box.querySelectorAll('.bar'),root=document.documentElement;
+const [a,b,c]=box.querySelectorAll('.bar'),root=document.documentElement;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const theme=n=>{const c=T[n]||T.Green;root.style.setProperty('--light',c[0]);root.style.setProperty('--dark',c[1]);put('chessTheme',n)};
 const mode=m=>{if(m==='light'||m==='dark')root.dataset.theme=m;else delete root.dataset.theme;put('chessMode',m)};
 const add=(el,label,fn,colour)=>{const x=document.createElement('button');x.textContent=label;if(colour)x.style.borderBottom='5px solid '+colour;x.onclick=fn;el.append(x)};
 Object.keys(T).forEach(n=>add(a,n,()=>theme(n),T[n][1]));
 ['Auto','Light','Dark'].forEach(n=>add(b,n,()=>mode(n.toLowerCase())));
+const piece=(n)=>{window.pieceStyle=n;put('chessPieceStyle',n);document.dispatchEvent(new Event('pieceStyleChanged'))};
+Object.keys(window.PieceLooks).forEach(n=>add(c,n,()=>piece(n)));
+window.pieceStyle=get('chessPieceStyle')||'Classic';
+document.dispatchEvent(new Event('pieceStyleChanged'));
 const name=document.createElement('input');name.maxLength=16;name.placeholder='Your name';name.setAttribute('aria-label','Your name');name.value=get('chessName')||'';
 name.style.cssText='font:inherit;width:100%;margin-top:12px;padding:10px;border-radius:12px;border:1px solid #8885;background:transparent;color:inherit';
 name.oninput=()=>{put('chessName',name.value);const y=document.getElementById('youName');y.textContent=(name.value||'You')+y.textContent.slice(y.textContent.lastIndexOf(' ('))};
