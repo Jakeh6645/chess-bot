@@ -86,6 +86,14 @@ details{margin-top:8px}
 #tabs button::before{content:'';width:24px;height:24px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #tabs button[aria-pressed=true]{color:var(--ink)}
 #tabs button[aria-pressed=true]::before{background:var(--dark)}
+#tabs [data-go=play]{margin:-10px 6px 0;padding:8px 2px;background:var(--dark);border-radius:14px;color:#fff;box-shadow:0 4px 12px #0004}
+#tabs [data-go=play]::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M12%202a4%204%200%20100%208%204%204%200%20000-8zm-4%209c-2%202-3%204-3%206h14c0-2-1-4-3-6zM4%2018h16v4H4z%27/%3E%3C/svg%3E");background:#fff}
+body.reviewing #tabs [data-go=play]{margin:0;background:none;box-shadow:none;color:var(--mute)}
+body.reviewing #tabs [data-go=play]::before{background:currentColor}
+#tabs button[data-go=play][aria-pressed=true]{color:#fff}
+#tabs button[data-go=play][aria-pressed=true]::before{background:#fff}
+.home-preview{max-width:210px;margin:0 auto 12px}
+.home-preview .board{border-radius:12px;box-shadow:0 8px 24px #0004}
 nav.bar{position:fixed;inset:0 0 0 auto;z-index:15;width:260px;max-width:82%;margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;background:var(--card);padding:calc(16px + env(safe-area-inset-top,0px)) 10px 16px;overflow-y:auto;transform:translateX(110%);visibility:hidden;transition:transform .2s,visibility .2s}
 body.menu nav.bar{transform:none;visibility:visible}
 nav.bar button{flex:none;background:none;border:0;text-align:left;font-size:17px}
@@ -119,7 +127,7 @@ progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--d
 <div id="scrim"></div>
 <section id="course" hidden><div class="bar"><select id="cat" aria-label="Course"></select><select id="pick" aria-label="Lesson"></select></div><p id="text"></p><div id="lb" class="board"></div><p id="fb" aria-live="polite"></p><div class="bar"><button id="show">Show me</button><button id="retry">Retry</button><button id="nextL">Next</button></div></section>
 <section id="info" hidden><div class="bar"><select id="item" aria-label="Topic"></select></div><p id="about"></p><div id="ib" class="board"></div><p id="note" aria-live="polite"></p><div class="bar"><button id="prev">Back</button><button id="step">Next move</button><button id="try">Play it yourself</button></div><div id="ref"><details><summary>The goal</summary><p>Checkmate the enemy king: attack it so there is no escape.</p></details><details><summary>Piece values</summary><p>Pawn 1, knight 3, bishop 3, rook 5, queen 9. A guide for trades, not a score.</p></details><details><summary>Opening principles</summary><p>Control the centre, develop knights and bishops, castle, and avoid moving one piece repeatedly.</p></details><details><summary>Middlegame</summary><p>Check every capture and check. Put rooks on open files and improve your worst piece.</p></details><details><summary>Endgame</summary><p>Bring your king to the centre, push passed pawns and put rooks behind them.</p></details><details><summary>Draws</summary><p>Stalemate, the same position three times, 50 moves with no capture or pawn move, or too little material.</p></details><details><summary>Time controls</summary><p>10+5 means 10 minutes each plus 5 seconds per move. Longer games are better for learning.</p></details><details><summary>Using this app</summary><p>Play bots, then tap Review game. Blunders go to Mistakes. Lessons, Tactics and Puzzles build specific skills.</p></details></div></section>
-<section id="home" hidden><button id="hPlay" class="big">Play</button><h3>Your progress</h3><div id="cards" class="cards"></div><h3>Today</h3><div class="cards"><button id="hDaily">Daily puzzle<small id="dailyState"></small></button><button id="hLearn">Continue lessons<small>Pick up where you left off</small></button></div></section>
+<section id="home" hidden><div class="home-preview" aria-hidden="true"><div id="homeBoard" class="board" inert></div></div><button id="hPlay" class="big">Play</button><h3>Your progress</h3><div id="cards" class="cards"></div><h3>Today</h3><div class="cards"><button id="hDaily">Daily puzzle<small id="dailyState"></small></button><button id="hLearn">Continue lessons<small>Pick up where you left off</small></button></div></section>
 <section id="analysis" hidden><p id="aeval" aria-live="polite"></p><div id="ab" class="board"></div><div class="bar"><button id="aBack">Back</button><button id="aFlip">Flip</button><button id="aReset">Reset</button><button id="aGame">Load my game</button><button id="aCopy">Copy PGN</button></div><textarea id="aText" rows="3" placeholder="Paste a PGN or FEN"></textarea><div class="bar"><button id="aLoad">Load position</button></div></section>
 <section id="play">
 <details class="setup"><summary><small>Opponent</small><span id="chosenBot"></span></summary><p>Picking one starts a new game.</p><div id="bots"></div></details>
@@ -146,7 +154,7 @@ progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--d
 <nav class="bar"><button data-s="home">Home</button><button data-s="analysis">Analysis</button><button data-s="play" aria-pressed="true">Play</button><button data-s="review">Game review</button><button data-s="course">Lessons</button><button data-s="tactics">Tactics</button><button data-s="puzzles">Puzzles</button><button data-s="mistakes">Mistakes</button><button data-s="openings">Openings</button><button data-s="guide">Guide</button><button data-s="style">Settings</button></nav>
 <p style="font-size:12px;opacity:.7;text-align:center">Engine: Stockfish.js, GPL v3. <a style="color:inherit" href="https://github.com/niklasf/stockfish.js">Source and licence</a></p>
 </main>
-<div id="tabs"><button data-go="home">Home</button><button data-go="puzzles">Puzzles</button><button data-go="course">Learn</button><button data-go="review">Review</button><button data-go="more">More</button></div>
+<div id="tabs"><button data-go="home">Home</button><button data-go="puzzles">Puzzles</button><button data-go="play">Play</button><button data-go="course">Learn</button><button data-go="more">More</button></div>
 <div id="end" role="dialog" aria-labelledby="endTitle" hidden><div><h2 id="endTitle"></h2><p id="endWhy"></p><div id="endStats" aria-live="polite"></div><button id="endReview">Review game</button><button id="endAgain">New game</button><button id="endClose">View board</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -587,7 +595,7 @@ navs.forEach(b=>b.onclick=()=>{scrollTo(0,0);const s=b.dataset.s,cats=SECTIONS[s
 $('play').hidden=s!=='play'&&s!=='review';menu(false);
 document.querySelector('h1').textContent=s==='style'?'Settings':b.textContent;document.body.classList.toggle('reviewing',s==='review');
 $('home').hidden=s!=='home';$('analysis').hidden=s!=='analysis';
-document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.go===s||(s==='play'&&x.dataset.go==='home')||(x.dataset.go==='more'&&!['home','play','puzzles','course','review'].includes(s))));
+document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.go===s||(x.dataset.go==='more'&&!['home','play','puzzles','course'].includes(s))));
 if(s==='home')home();if(s==='analysis')analysisShow();
 if(s==='review'){if(!R)review();else chrome()}
 if(s==='play'){if(R){R=null;$('review').textContent='';draw();next()}else chrome()}$('course').hidden=!cats;const info=s==='openings'||s==='guide';if($('style')){$('style').hidden=s!=='style';if(s==='style')$('preview').innerHTML=$('board').innerHTML}$('info').hidden=!info;if(info)openInfo(s);if(!cats)return;
@@ -672,7 +680,7 @@ const jump=name=>{const t=document.querySelector('nav button[data-s="'+name+'"]'
 const daily=()=>{const ids=LESSONS.map((l,i)=>i).filter(i=>LESSONS[i][0]===5);return ids[dayNo()%ids.length]};
 function home(){const [w,l,d]=read('chessStats',[0,0,0]),days=read('chessDays',[]);let streak=0,x=dayNo();if(!days.includes(x))x--;while(days.includes(x--))streak++;
 $('cards').innerHTML=[['Rating',rating],['Won / lost / drawn',w+' / '+l+' / '+d],['Puzzles solved',passed.filter(i=>LESSONS[i]&&LESSONS[i][0]===5).length],['Day streak',streak]].map(c=>'<div>'+c[0]+'<b>'+c[1]+'</b></div>').join('');
-$('dailyState').textContent=passed.includes(daily())?'Solved':'Keep your streak going'}
+$('dailyState').textContent=passed.includes(daily())?'Solved':'Keep your streak going';$('homeBoard').innerHTML=$('board').innerHTML}
 $('hPlay').onclick=()=>jump('play');$('hLearn').onclick=()=>jump('course');
 $('hDaily').onclick=()=>{jump('puzzles');lesson(daily())};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.go;if(t==='more')menu(!document.body.classList.contains('menu'));else jump(t)});
