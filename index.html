@@ -25,6 +25,8 @@ h1{font:700 22px system-ui,sans-serif;margin:0 0 4px}
 .bar button,select{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .board button.bad{background:#d9685b}
 .board button.good{background:#5fb8d9}
+.board.tournament button .piece{display:inline-grid;width:.8em;aspect-ratio:1;place-items:center;border-radius:50%;background:#fff;color:#17231f;font:700 .62em/1 system-ui,sans-serif}
+.board.tournament button .piece.black{background:#17231f;color:#fff}
 #review{margin-top:12px}
 #review p{margin:6px 0}
 .player{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;font-weight:700}
@@ -113,7 +115,8 @@ window.PieceLooks={
   Outline:{w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'},b:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'}},
   Letters:{w:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'},b:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'}},
   Symbols:{w:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'},b:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'}},
-  Minimal:{w:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'},b:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'}}
+  Minimal:{w:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'},b:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'}},
+  Tournament:{w:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'},b:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'}}
 };
 window.pieceStyle='Classic';
 if(typeof Chess==='undefined'){$('status').textContent='The game didn’t load. Check your connection and reload.'}else{
@@ -207,9 +210,10 @@ if(sel){game.moves({square:sel,verbose:true}).forEach(m=>marks[m.to]=(marks[m.to
 paint(game,marks,tap);
 panels();
 $('status').textContent=flag?(flag===me?'You ran out of time.':'The bot ran out of time. You win!'):resigned?'You resigned. Tap New game to play again.':game.in_checkmate()?(game.turn()===me?'Checkmate. The bot wins.':'Checkmate. You win!'):game.in_draw()?'Draw.':game.turn()===me?(game.in_check()?'You’re in check.':'Your move. You’re '+(me==='w'?'White.':'Black.')):'Bot is thinking…'}
-function paint(pos,marks,click,b=$('board'),view=me){b.textContent='';
+function paint(pos,marks,click,b=$('board'),view=me){b.textContent='';b.classList.toggle('tournament',window.pieceStyle==='Tournament');
 for(let i=0;i<64;i++){const n=view==='w'?i:63-i,r=n>>3,f=n%8,sq=F[f]+(8-r),p=pos.get(sq),el=document.createElement('button');
-el.textContent=p?pieceGlyph(p.color,p.type)+'\uFE0E':'';el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
+if(p&&window.pieceStyle==='Tournament'){const piece=document.createElement('span');piece.className='piece'+(p.color==='b'?' black':'');piece.textContent=pieceGlyph(p.color,p.type);el.appendChild(piece)}else el.textContent=p?pieceGlyph(p.color,p.type)+'\uFE0E':'';
+el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
 el.className=[(r+f)%2?'d':'',p&&p.color==='w'?'w':'',marks[sq]||''].join(' ');el.onclick=()=>click(sq);b.appendChild(el)}}
 function tap(sq){
 if(R)return;
