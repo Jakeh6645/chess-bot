@@ -45,6 +45,8 @@ textarea{width:100%;margin-top:12px;background:var(--card);border:1px solid var(
 #lobby>p{color:var(--mute);margin:8px 0 16px}
 #lobby .setup{margin:10px 0}
 #startGame{margin-top:14px}
+#clockHelp,#resumeHint{display:block;color:var(--mute);font-size:13px;margin:6px 4px}
+#resumeBox{margin:12px 0}
 #status{text-align:center;font-weight:600;margin:6px 0;min-height:1.4em}
 #talk:empty{display:none}
 #talk{text-align:center;color:var(--mute);font-size:14px;margin:2px 0;min-height:1.4em}
@@ -133,7 +135,7 @@ progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--d
 <section id="info" hidden><div class="bar"><select id="item" aria-label="Topic"></select></div><p id="about"></p><div id="ib" class="board"></div><p id="note" aria-live="polite"></p><div class="bar"><button id="prev">Back</button><button id="step">Next move</button><button id="try">Play it yourself</button></div><div id="ref"><details><summary>The goal</summary><p>Checkmate the enemy king: attack it so there is no escape.</p></details><details><summary>Piece values</summary><p>Pawn 1, knight 3, bishop 3, rook 5, queen 9. A guide for trades, not a score.</p></details><details><summary>Opening principles</summary><p>Control the centre, develop knights and bishops, castle, and avoid moving one piece repeatedly.</p></details><details><summary>Middlegame</summary><p>Check every capture and check. Put rooks on open files and improve your worst piece.</p></details><details><summary>Endgame</summary><p>Bring your king to the centre, push passed pawns and put rooks behind them.</p></details><details><summary>Draws</summary><p>Stalemate, the same position three times, 50 moves with no capture or pawn move, or too little material.</p></details><details><summary>Time controls</summary><p>10+5 means 10 minutes each plus 5 seconds per move. Longer games are better for learning.</p></details><details><summary>Using this app</summary><p>Play bots, then tap Review game. Blunders go to Mistakes. Lessons, Tactics and Puzzles build specific skills.</p></details></div></section>
 <section id="home" hidden><div class="home-preview" aria-hidden="true"><div id="homeBoard" class="board" inert></div></div><button id="hPlay" class="big">Play</button><h3>Your progress</h3><div id="cards" class="cards"></div><h3>Today</h3><div class="cards"><button id="hDaily">Daily puzzle<small id="dailyState"></small></button><button id="hLearn">Continue lessons<small>Pick up where you left off</small></button></div></section>
 <section id="analysis" hidden><p id="aeval" aria-live="polite"></p><div id="ab" class="board"></div><div class="bar"><button id="aBack">Back</button><button id="aFlip">Flip</button><button id="aReset">Reset</button><button id="aGame">Load my game</button><button id="aCopy">Copy PGN</button></div><textarea id="aText" rows="3" placeholder="Paste a PGN or FEN"></textarea><div class="bar"><button id="aLoad">Load position</button></div></section>
-<section id="lobby" hidden><h2>Set up your game</h2><p>Choose an opponent and time control, then start when you’re ready.</p><details class="setup"><summary><small>Opponent</small><span id="chosenBot"></span></summary><div id="bots"></div></details><details class="setup"><summary><small>Time control</small><span id="chosenTime"></span></summary><div id="times"></div></details><button id="startGame" class="big">Start game</button><button id="cancelPlay">Back to home</button></section>
+<section id="lobby" hidden><h2>Set up your game</h2><p>Choose an opponent, your side, and a clock before starting.</p><details class="setup"><summary><small>Opponent</small><span id="chosenBot"></span></summary><div id="bots"></div></details><details class="setup"><summary><small>Your side</small><span id="chosenSide"></span></summary><div id="sides" class="grid"></div></details><details class="setup"><summary><small>Time control</small><span id="chosenTime"></span></summary><div id="times"></div></details><small id="clockHelp">For example, 3+2 means 3 minutes each, plus 2 seconds added after every move.</small><div id="resumeBox" hidden><button id="resumeGame" class="big">Resume current game</button><small id="resumeHint">Your unfinished game is saved on this device.</small></div><button id="startGame" class="big">Start game</button><button id="cancelPlay">Back to home</button></section>
 <section id="play">
 <p id="talk" aria-live="polite"></p>
 <p id="status" aria-live="polite">Loading…</p>
@@ -155,7 +157,7 @@ progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--d
 </section>
 <h2 class="label">Practise and learn</h2>
 <nav class="bar"><button data-s="home">Home</button><button data-s="analysis">Analysis</button><button data-s="play" aria-pressed="true">Play</button><button data-s="review">Game review</button><button data-s="course">Lessons</button><button data-s="tactics">Tactics</button><button data-s="puzzles">Puzzles</button><button data-s="mistakes">Mistakes</button><button data-s="openings">Openings</button><button data-s="guide">Guide</button><button data-s="style">Settings</button></nav>
-<p style="font-size:12px;opacity:.7;text-align:center">Engine: Stockfish.js, GPL v3. <a style="color:inherit" href="https://github.com/niklasf/stockfish.js">Source and licence</a></p>
+<p style="font-size:12px;opacity:.7;text-align:center">Engine: Stockfish.js 10.0.2, bundled locally under GPL v3. <a style="color:inherit" href="https://github.com/niklasf/stockfish.js">Source and licence</a></p>
 </main>
 <div id="tabs"><button data-go="home">Home</button><button data-go="puzzles">Puzzles</button><button data-go="play">Play</button><button data-go="course">Learn</button><button data-go="more">More</button></div>
 <div id="end" role="dialog" aria-labelledby="endTitle" hidden><div><h2 id="endTitle"></h2><p id="endWhy"></p><div id="endStats" aria-live="polite"></div><button id="endReview">Review game</button><button id="endAgain">New game</button><button id="endClose">View board</button></div></div>
@@ -164,16 +166,17 @@ progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--d
 const $=id=>document.getElementById(id);
 if(typeof Chess==='undefined'){$('status').textContent='The game didn’t load. Check your connection and reload.'}else{
 const game=new Chess(),V={p:100,n:320,b:330,r:500,q:900,k:0},G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},F='abcdefgh';
-let me='b',sel=null,timer=null,R=null,job=0,rating=500,done=false,undone=false,resigned=false;
+let me='w',sideChoice='w',started=false,resumeSetup=null,sel=null,timer=null,R=null,job=0,rating=500,done=false,undone=false,resigned=false;
 const BOTS=[['Pip',250],['Mabel',450],['Otto',700],['Vera',900],['Sterling',1100],['Coach',null],['Titan',1200],['Stockfish 1',1200],['Stockfish 2',1500],['Stockfish 3',1800],['Stockfish 4',2100],['Stockfish 5',2400],['Stockfish 6',2800]],KEY='practiceChess';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({h:game.history(),tc,left,flag,me,level:$('level').value,rating,done,undone,resigned}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;me=d.me;$('level').value=d.level;rating=d.rating;done=d.done;undone=d.undone;resigned=d.resigned;d.h.forEach(m=>game.move(m));if(d.left){tc=d.tc;left=d.left;flag=d.flag}prevLen=d.h.length}catch(e){}}
+function save(){try{const lobbySettings=started&&$('play').hidden&&resumeSetup,saveTc=lobbySettings?resumeSetup.tc:tc,saveLevel=lobbySettings?resumeSetup.level:$('level').value;localStorage.setItem(KEY,JSON.stringify({h:game.history(),tc:saveTc,left,flag,me,sideChoice,started,level:saveLevel,rating,done,undone,resigned}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;me=d.me||'w';sideChoice=d.sideChoice||me;$('level').value=d.level||'2';rating=d.rating||500;done=!!d.done;undone=!!d.undone;resigned=!!d.resigned;d.h.forEach(m=>game.move(m));if(d.left){tc=d.tc||[0,0];left=d.left;flag=d.flag}prevLen=d.h.length;started=typeof d.started==='boolean'?d.started:!!d.h.length&&!done&&!resigned&&!game.game_over();resumeSetup={level:$('level').value,tc:tc.slice()}}catch(e){}}
 function rate(result){if(done)return;done=true;
 try{const t=JSON.parse(localStorage.getItem('chessStats'))||[0,0,0];t[result===1?0:result===0?1:2]++;localStorage.setItem('chessStats',JSON.stringify(t))}catch(e){}if(undone)return;
 const exp=1/(1+10**(((BOTS[+$('level').value][1]??rating)-rating)/400));rating=Math.round(rating+32*(result-exp))}
 let seen=false;
 function ending(over){
 if(!over){seen=false;$('end').hidden=true;return}
+started=false;
 if(seen||R||$('play').hidden)return;
 const mate=game.in_checkmate(),lost=flag?flag===me:resigned||(mate&&game.turn()===me),won=flag?flag!==me:mate&&game.turn()!==me;
 $('endTitle').textContent=won?'You won':lost?'You lost':'Draw';
@@ -204,7 +207,7 @@ heard=h.length}
 function panels(){
 sync();clocks();
 const over=resigned||game.game_over();$('rev').textContent=over?'Review game':'Resign';$('new').textContent=over?'New game':'Start new game';ending(over);lively(over);$('rev').classList.toggle('quit',!over);
-document.querySelectorAll('[data-side]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.side===me);b.onclick=()=>{if(b.dataset.side!==me)$('side').click()}});
+document.querySelectorAll('[data-side]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.side===me);b.onclick=()=>{if(b.dataset.side!==me){me=b.dataset.side;sideChoice=me;reset()}}});
 if(game.game_over())rate(game.in_checkmate()?(game.turn()===me?0:1):.5);
 const bot=BOTS[+$('level').value],got={w:'',b:''},h=game.history({verbose:true});
 h.forEach(m=>{if(m.captured)got[m.color]+=G[m.captured]+'\uFE0E'});
@@ -249,10 +252,11 @@ stopAt=Infinity;game.move(best);timer=null;draw()}
 // Stockfish runs in the background so the screen stays responsive
 const SF=[[0,200],[3,300],[6,500],[10,700],[15,1000],[20,2000]];
 let engine=null,queue=Promise.resolve(),broken=false;
+const engineScript=new URL('stockfish.js',location.href).href;
 function ask(fen,time,skill){const run=()=>new Promise((ok,no)=>{
 if(broken)return no();
 const fail=()=>{broken=true;no()};
-try{if(!engine)engine=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js')"],{type:'text/javascript'})))}catch(e){return fail()}
+try{if(!engine)engine=new Worker(URL.createObjectURL(new Blob(['importScripts('+JSON.stringify(engineScript)+')'],{type:'text/javascript'})))}catch(e){return fail()}
 let cp=0;const wait=setTimeout(fail,time+20000);
 engine.onerror=()=>{clearTimeout(wait);fail()};
 engine.onmessage=e=>{const t=String(e.data),x=t.match(/score (cp|mate) (-?\d+)/);
@@ -392,13 +396,15 @@ $('pv').onclick=()=>{R.i=Math.max(0,R.i-1);show()};
 $('nx').onclick=()=>{R.i=Math.min(R.out.length-1,R.i+1);show()};
 $('worst').onclick=()=>{for(let k=1;k<=R.out.length;k++){const x=(R.i+k)%R.out.length;if(R.out[x].why){R.i=x;break}}show()};
 $('back').onclick=()=>{R=null;$('review').textContent='';draw();next()}}
-function next(){if(!resigned&&!game.game_over()&&game.turn()!==me)timer=setTimeout(botMove,250)}
-function reset(){cache={};done=undone=resigned=seen=false;$('end').hidden=true;newClock();clearTimeout(timer);job++;R=null;$('review').textContent='';game.reset();sel=null;draw();next()}
-function startGame(){ $('lobby').hidden=true;$('play').hidden=false;document.body.classList.remove('reviewing');document.querySelector('h1').textContent='Chess';reset() }
+function next(){if(!$('play').hidden&&!resigned&&!game.game_over()&&game.turn()!==me)timer=setTimeout(botMove,250)}
+function reset(){cache={};done=undone=resigned=seen=false;started=true;resumeSetup={level:$('level').value,tc:tc.slice()};$('end').hidden=true;newClock();clearTimeout(timer);job++;R=null;$('review').textContent='';game.reset();sel=null;draw();next()}
+function startGame(){me=sideChoice==='random'?(Math.random()<.5?'w':'b'):sideChoice;$('lobby').hidden=true;$('play').hidden=false;document.body.classList.remove('reviewing');document.querySelector('h1').textContent='Chess';reset()}
+function resumeGame(){if(resumeSetup){$('level').value=resumeSetup.level;tc=resumeSetup.tc.slice()}sideChoice=me;started=true;$('lobby').hidden=true;$('play').hidden=false;document.body.classList.remove('reviewing');document.querySelector('h1').textContent='Chess';picker();draw();next()}
 $('startGame').onclick=startGame;
+$('resumeGame').onclick=resumeGame;
 $('new').onclick=reset;
-$('rand').onclick=()=>{me=Math.random()<.5?'w':'b';reset()};
-$('side').onclick=()=>{me=me==='w'?'b':'w';reset()};
+$('rand').onclick=()=>{me=Math.random()<.5?'w':'b';sideChoice='random';reset()};
+$('side').onclick=()=>{me=me==='w'?'b':'w';sideChoice=me;reset()};
 $('rev').onclick=()=>{if(R)return;
 if(!game.game_over()&&!resigned){if(!game.history().length)return;clearTimeout(timer);resigned=true;rate(0);draw();return}
 seen=true;$('end').hidden=true;review()};
@@ -597,7 +603,9 @@ $('nextL').onclick=()=>{const c=LESSONS[n][0],ids=LESSONS.map((l,i)=>i).filter(i
 $('show').onclick=()=>{lesson(n);const m=pos.moves({verbose:true}).find(x=>x.san===LESSONS[n][4][0]);board({[m.from]:'good',[m.to]:'good'});$('fb').textContent='The move is '+m.san+'.'};
 const SECTIONS={course:[0,1,3,4],tactics:[2],puzzles:[5],mistakes:[6]},navs=document.querySelectorAll('nav button');
 navs.forEach(b=>b.onclick=()=>{scrollTo(0,0);const s=b.dataset.s,cats=SECTIONS[s];navs.forEach(x=>x.setAttribute('aria-pressed',x===b));
-$('play').hidden=s!=='review';$('lobby').hidden=s!=='play';menu(false);
+if(s==='play'){clearTimeout(timer);timer=null;job++;R=null;$('review').textContent='';$('play').hidden=true;$('lobby').hidden=false;picker()}
+else{if(s!=='review'){clearTimeout(timer);timer=null;job++}$('play').hidden=s!=='review';$('lobby').hidden=true}
+menu(false);
 document.querySelector('h1').textContent=s==='style'?'Settings':b.textContent;document.body.classList.toggle('reviewing',s==='review');
 $('home').hidden=s!=='home';$('analysis').hidden=s!=='analysis';
 document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.go===s||(x.dataset.go==='more'&&!['home','play','puzzles','course'].includes(s))));
@@ -624,13 +632,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else
 const TIMES={'No clock':[[0,0]],Bullet:[[1,0],[1,1],[2,1]],Blitz:[[3,0],[3,2],[5,0],[5,3]],Rapid:[[10,0],[10,5],[15,10],[30,0]],Classical:[[60,0],[90,30]]};
 const label=t=>t[0]?t[0]+'+'+t[1]:'No clock';
 function picker(){
-const chip=(grid,text,sub,on,fn)=>{const b=document.createElement('button');b.textContent=text;if(sub){const x=document.createElement('small');x.textContent=sub;b.append(x)}b.setAttribute('aria-pressed',on);b.onclick=()=>{b.closest('details').open=false;fn();picker()};grid.append(b)};
+const chip=(grid,text,sub,on,fn)=>{const b=document.createElement('button');b.textContent=text;if(sub){const x=document.createElement('small');x.textContent=sub;b.append(x)}b.setAttribute('aria-pressed',on);b.onclick=()=>{const d=b.closest('details');if(d)d.open=false;fn();picker()};grid.append(b)};
 const group=(el,title)=>{const h=document.createElement('h3'),g=document.createElement('div');h.textContent=title;g.className='grid';el.append(h,g);return g};
-const bots=$('bots'),times=$('times');bots.textContent=times.textContent='';
+const bots=$('bots'),times=$('times'),sides=$('sides');bots.textContent=times.textContent=sides.textContent='';
 for(const [title,ids] of [['Adaptive',[5]],['Practice bots, easiest first',[0,1,2,3,4,6]],['Stockfish, strongest last',[7,8,9,10,11,12]]]){
 const g=group(bots,title);ids.forEach(i=>chip(g,BOTS[i][0].replace('Stockfish','Level'),BOTS[i][1]?'~'+BOTS[i][1]:'matches you',+$('level').value===i,()=>$('level').value=i))}
-for(const [title,list] of Object.entries(TIMES)){const g=group(times,title);list.forEach(t=>chip(g,label(t),'',label(t)===label(tc),()=>tc=t))}
-const bot=BOTS[+$('level').value];$('chosenBot').textContent=bot[0]+(bot[1]?' (~'+bot[1]+')':' (matches you)');$('chosenTime').textContent=label(tc)}
+for(const [value,text,sub] of [['w','White','You move first'],['b','Black','The bot moves first'],['random','Random','Choose for me']])chip(sides,text,sub,sideChoice===value,()=>sideChoice=value);
+for(const [title,list] of Object.entries(TIMES)){const g=group(times,title);list.forEach(t=>chip(g,label(t),t[0]?t[0]+' min + '+t[1]+' sec per move':'No time limit',label(t)===label(tc),()=>tc=t))}
+const bot=BOTS[+$('level').value],resumable=started&&!resigned&&!game.game_over();$('chosenBot').textContent=bot[0]+(bot[1]?' (~'+bot[1]+')':' (matches you)');$('chosenSide').textContent=sideChoice==='random'?'Random':sideChoice==='w'?'White':'Black';$('chosenTime').textContent=label(tc);$('resumeBox').hidden=!resumable;$('startGame').textContent=resumable?'Start new game':'Start game';$('resumeGame').classList.toggle('big',resumable);$('startGame').classList.toggle('big',!resumable)}
 $('cancelPlay').onclick=()=>jump('home');
 // openings: [name, your side, about, moves, note for each move]
 const OPEN=[
@@ -677,7 +686,7 @@ $('try').onclick=()=>{clearTimeout(wait);mine=!mine;go(0);reply()};
 function menu(open){document.body.classList.toggle('menu',open);$('burger').setAttribute('aria-expanded',open)}
 $('burger').onclick=()=>menu(!document.body.classList.contains('menu'));
 $('scrim').onclick=()=>menu(false);
-load();picker();draw();next();
+load();picker();draw();
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const dayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
 function mark(){const d=read('chessDays',[]);if(!d.includes(dayNo())){d.push(dayNo());try{localStorage.setItem('chessDays',JSON.stringify(d))}catch(e){}}}
