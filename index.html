@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess practice bot</title>
-<meta name="claude:search" content="A simple chess game against a computer opponent with three difficulty levels. Tap a piece to see its moves, undo mistakes and switch sides.">
+<meta name="claude:search" content="A simple chess game against a computer opponent with many difficulty levels. Tap a piece to see its moves, undo mistakes and switch sides.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f1ee;--ink:#17231f;--line:#9aaaa2;--light:#ebecd0;--dark:#739552;--mark:#f2c14e;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#302e2b;--ink:#f4f4f2;--line:#6b6965;color-scheme:dark}}
@@ -25,8 +25,6 @@ h1{font:700 22px system-ui,sans-serif;margin:0 0 4px}
 .bar button,select{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .board button.bad{background:#d9685b}
 .board button.good{background:#5fb8d9}
-.board.tournament button .piece{display:inline-grid;width:.8em;aspect-ratio:1;place-items:center;border-radius:50%;background:#fff;color:#17231f;font:700 .62em/1 system-ui,sans-serif}
-.board.tournament button .piece.black{background:#17231f;color:#fff}
 #review{margin-top:12px}
 #review p{margin:6px 0}
 .player{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;font-weight:700}
@@ -81,59 +79,144 @@ h1{font-size:20px}
 .setup summary::after{content:'▾';margin-left:auto}
 .setup[open] summary::after{content:'▴'}
 .setup h3{font-size:13px;margin:14px 0 6px;opacity:.7}
+#moves:empty{display:none}
+#controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#controls button{min-height:48px;border:1px solid #888a}
+#controls #side{display:none}
+#controls #rand{grid-column:1/-1}
+#controls #new{grid-column:1/-1;order:1;font-size:18px;border-color:var(--dark)}
+#controls #undo,#controls #rev{order:2;background:transparent}
+#controls #rev.quit{color:#e5685c;border-color:#e5685c}
+#controls #rev:not(.quit){background:var(--dark);border-color:var(--dark);color:#fff}
+#controls [data-side][aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.label{font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin:22px 4px 0;padding-top:14px;border-top:1px solid #8886}
+nav.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#about,#note{background:#8881;border-radius:10px;padding:10px 14px;line-height:1.5}
+#info details{margin-top:8px}
+#end{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:24px}
+#end[hidden]{display:none}
+#end>div{background:var(--bg);width:100%;max-width:320px;border-radius:18px;padding:24px;text-align:center}
+#end h2{font-size:34px;margin:0}
+#end button{display:block;width:100%;margin-top:10px;padding:14px;font:700 17px system-ui,sans-serif;border-radius:12px;border:1px solid #8888;background:transparent;color:inherit}
+#end #endReview,#end #endAgain{background:var(--dark);border-color:var(--dark);color:#fff}
+#end #endClose{border:0;font-weight:400;font-size:15px}
+#talk{text-align:center;min-height:1.5em;margin:4px 0;font-style:italic;opacity:.85}
+.player{transition:box-shadow .3s}
+.player:has(.clock.on){box-shadow:0 0 0 2px var(--dark),0 0 18px color-mix(in srgb,var(--dark) 60%,transparent)}
+#end>div{animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.pc{width:90%;display:block;margin:auto;pointer-events:none;overflow:visible;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1.5px 1px #0006)}
+.pc.w{fill:#fbf8ef;stroke:#26221d}.pc.b{fill:#35312d;stroke:#0d0c0b}
+.pc .d{fill:none}.pc.b .d{stroke:#d8d2c4}.pc.w .e{fill:#26221d}.pc.b .e{fill:#d8d2c4}
+.label{display:none}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--dark);box-shadow:0 -6px 20px #0005}
+nav.bar button{padding:6px 0;font-size:11px;font-weight:700;border:0;box-shadow:none;background:transparent;border-radius:10px;min-width:0}
+nav.bar button::before{display:block;font-size:22px;line-height:1.2}
+nav button[data-s=play]::before{content:'\265F\FE0E'}
+nav button[data-s=course]::before{content:'\2605\FE0E'}
+nav button[data-s=tactics]::before{content:'\2694\FE0E'}
+nav button[data-s=puzzles]::before{content:'\2756\FE0E'}
+nav button[data-s=mistakes]::before{content:'\21BA\FE0E'}
+nav button[data-s=openings]::before{content:'\2658\FE0E'}
+nav button[data-s=guide]::before{content:'?'}
+#end>div{max-height:92%;overflow-y:auto}
+#endStats{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:14px;margin:8px 0}
+#endStats:not(:has(div)){display:block;opacity:.7}
+#endStats div{display:flex;justify-content:space-between;background:#8882;border-left:5px solid;border-radius:6px;padding:6px 8px}
+.pc.w{fill:var(--wf,#fbf8ef);stroke:var(--ws,#26221d)}
+.pc.b{fill:var(--bf,#35312d);stroke:var(--bs,#0d0c0b)}
+.pc.b .d{stroke:var(--bd,#d8d2c4)}.pc.w .d{stroke:var(--ws,#26221d)}.pc.w .e{fill:var(--ws,#26221d)}.pc.b .e{fill:var(--bd,#d8d2c4)}
+nav.bar{grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;padding-left:2px;padding-right:2px}
+nav.bar button{font-size:10px}
+nav button[data-s=style]::before{content:'\2699\FE0E'}
+#preview{margin:0 auto;max-width:360px}
+#style .bar{justify-content:flex-start}
+.pc g{display:none}.pc .classic{display:inline}
+:root[data-set]:not([data-set=classic]) .pc .classic{display:none}
+:root[data-set=modern] .pc .modern,:root[data-set=angular] .pc .angular,:root[data-set=letters] .pc .letters{display:inline}
+.pc .t{fill:var(--ws,#26221d);stroke:none}.pc.b .t{fill:var(--bd,#d8d2c4)}
 </style>
 </head>
 <body>
 <main>
 <h1>Practice bot</h1>
 <section id="course" hidden><div class="bar"><select id="cat" aria-label="Course"></select><select id="pick" aria-label="Lesson"></select></div><p id="text"></p><div id="lb" class="board"></div><p id="fb" aria-live="polite"></p><div class="bar"><button id="show">Show me</button><button id="retry">Retry</button><button id="nextL">Next</button></div></section>
+<section id="info" hidden><div class="bar"><select id="item" aria-label="Topic"></select></div><p id="about"></p><div id="ib" class="board"></div><p id="note" aria-live="polite"></p><div class="bar"><button id="prev">Back</button><button id="step">Next move</button><button id="try">Play it yourself</button></div><div id="ref"><details><summary>The goal</summary><p>Checkmate the enemy king: attack it so there is no escape.</p></details><details><summary>Piece values</summary><p>Pawn 1, knight 3, bishop 3, rook 5, queen 9. A guide for trades, not a score.</p></details><details><summary>Opening principles</summary><p>Control the centre, develop knights and bishops, castle, and avoid moving one piece repeatedly.</p></details><details><summary>Middlegame</summary><p>Check every capture and check. Put rooks on open files and improve your worst piece.</p></details><details><summary>Endgame</summary><p>Bring your king to the centre, push passed pawns and put rooks behind them.</p></details><details><summary>Draws</summary><p>Stalemate, the same position three times, 50 moves with no capture or pawn move, or too little material.</p></details><details><summary>Time controls</summary><p>10+5 means 10 minutes each plus 5 seconds per move. Longer games are better for learning.</p></details><details><summary>Using this app</summary><p>Play bots, then tap Review game. Blunders go to Mistakes. Lessons, Tactics and Puzzles build specific skills.</p></details></div></section>
 <section id="play">
-<details class="setup"><summary><small>Difficulty</small><span id="chosenBot"></span></summary><p>Picking one starts a new game.</p><div id="bots"></div></details>
+<details class="setup"><summary><small>Opponent</small><span id="chosenBot"></span></summary><p>Picking one starts a new game.</p><div id="bots"></div></details>
 <details class="setup"><summary><small>Time control</small><span id="chosenTime"></span></summary><p>Picking one starts a new game.</p><div id="times"></div></details>
+<p id="talk" aria-live="polite"></p>
 <p id="status" aria-live="polite">Loading…</p>
 <div class="player"><div id="botName"></div><span id="botCap"></span><b class="clock" id="botClock"></b></div>
 <div id="board" class="board"></div>
 <div class="player"><div id="youName"></div><span id="youCap"></span><b class="clock" id="youClock"></b></div>
 <p id="moves"></p>
-<div class="bar">
+<div class="bar" id="controls">
 <select id="level" aria-label="Difficulty"><option value="0">Pip (250)</option><option value="1">Mabel (450)</option><option value="2" selected>Otto (700)</option><option value="3">Vera (900)</option><option value="4">Sterling (1100)</option><option value="5">Coach (adapts to you)</option><option value="6">Titan (1200, slower)</option><option value="7">Stockfish 1 (about 1200)</option><option value="8">Stockfish 2 (about 1500)</option><option value="9">Stockfish 3 (about 1800)</option><option value="10">Stockfish 4 (about 2100)</option><option value="11">Stockfish 5 (about 2400)</option><option value="12">Stockfish 6 (about 2800)</option></select>
-<button id="undo">Undo</button>
+<button id="undo">Take back move</button>
 <button id="new">New game</button>
-<button id="side">Switch sides</button>
+<button id="side" hidden>Switch sides</button>
+<button data-side="w">Play as White</button>
+<button data-side="b">Play as Black</button>
+<button id="rand">Play as random</button>
 <button id="rev">Resign</button>
 </div>
 <div id="review" aria-live="polite"></div>
 </section>
-<nav class="bar"><button data-s="play" aria-pressed="true">Play</button><button data-s="course">Courses</button><button data-s="tactics">Tactics</button><button data-s="puzzles">Puzzles</button><button data-s="mistakes">Mistakes</button></nav>
+<h2 class="label">Practise and learn</h2>
+<nav class="bar"><button data-s="play" aria-pressed="true">Play</button><button data-s="course">Lessons</button><button data-s="tactics">Tactics</button><button data-s="puzzles">Puzzles</button><button data-s="mistakes">Mistakes</button><button data-s="openings">Openings</button><button data-s="guide">Guide</button><button data-s="style">Settings</button></nav>
 <p style="font-size:12px;opacity:.7;text-align:center">Engine: Stockfish.js, GPL v3. <a style="color:inherit" href="https://github.com/niklasf/stockfish.js">Source and licence</a></p>
 </main>
+<div id="end" role="dialog" aria-labelledby="endTitle" hidden><div><h2 id="endTitle"></h2><p id="endWhy"></p><div id="endStats" aria-live="polite"></div><button id="endReview">Review game</button><button id="endAgain">Rematch</button><button id="endClose">View board</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-window.PieceLooks={
-  Classic:{w:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}},
-  Outline:{w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'},b:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'}},
-  Letters:{w:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'},b:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'}},
-  Symbols:{w:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'},b:{p:'●',n:'▲',b:'◆',r:'■',q:'✦',k:'✚'}},
-  Minimal:{w:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'},b:{p:'1',n:'2',b:'3',r:'4',q:'5',k:'6'}},
-  Tournament:{w:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'},b:{p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'}}
-};
-window.pieceStyle='Classic';
 if(typeof Chess==='undefined'){$('status').textContent='The game didn’t load. Check your connection and reload.'}else{
-const game=new Chess(),V={p:100,n:320,b:330,r:500,q:900,k:0},F='abcdefgh';
-const pieceGlyph=(color,type)=>{const look=window.PieceLooks[window.pieceStyle]||window.PieceLooks.Classic;return look[color][type]};
+const game=new Chess(),V={p:100,n:320,b:330,r:500,q:900,k:0},G={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},F='abcdefgh';
 let me='b',sel=null,timer=null,R=null,job=0,rating=500,done=false,undone=false,resigned=false;
 const BOTS=[['Pip',250],['Mabel',450],['Otto',700],['Vera',900],['Sterling',1100],['Coach',null],['Titan',1200],['Stockfish 1',1200],['Stockfish 2',1500],['Stockfish 3',1800],['Stockfish 4',2100],['Stockfish 5',2400],['Stockfish 6',2800]],KEY='practiceChess';
 function save(){try{localStorage.setItem(KEY,JSON.stringify({h:game.history(),tc,left,flag,me,level:$('level').value,rating,done,undone,resigned}))}catch(e){}}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(!d)return;me=d.me;$('level').value=d.level;rating=d.rating;done=d.done;undone=d.undone;resigned=d.resigned;d.h.forEach(m=>game.move(m));if(d.left){tc=d.tc;left=d.left;flag=d.flag}prevLen=d.h.length}catch(e){}}
 function rate(result){if(done)return;done=true;if(undone)return;
 const exp=1/(1+10**(((BOTS[+$('level').value][1]??rating)-rating)/400));rating=Math.round(rating+32*(result-exp))}
+let seen=false;
+function ending(over){
+if(!over){seen=false;$('end').hidden=true;return}
+if(seen||R||$('play').hidden)return;
+const mate=game.in_checkmate(),lost=flag?flag===me:resigned||(mate&&game.turn()===me),won=flag?flag!==me:mate&&game.turn()!==me;
+$('endTitle').textContent=won?'You won':lost?'You lost':'Draw';
+$('endTitle').style.color=won?'#6fae3f':lost?'#e5685c':'inherit';
+$('endWhy').textContent=(flag?'Time ran out.':resigned?'You resigned.':mate?'By checkmate.':'Neither side won.')+' Your rating: '+rating+'.';
+$('endReview').onclick=()=>{seen=true;$('end').hidden=true;review();$('status').scrollIntoView()};
+$('endAgain').onclick=reset;
+$('endClose').onclick=()=>{seen=true;$('end').hidden=true};
+$('end').hidden=false;const id=job;getReview().then(o=>{if(o&&id===job)stats(o)})}
+let heard=-1,audio=null;
+document.addEventListener('pointerdown',()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}});
+function tone(notes){try{if(!audio||localStorage.getItem('chessSound')==='off')return}catch(e){if(!audio)return}
+notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.15)})}
+const cell=sq=>$('board').querySelector('[aria-label^="'+sq+'"]');
+function lively(over){const h=game.history({verbose:true}),m=h[h.length-1];
+if(game.in_check())game.board().forEach((r,y)=>r.forEach((p,x)=>{if(p&&p.type==='k'&&p.color===game.turn())cell(F[x]+(8-y)).style.backgroundImage='radial-gradient(circle,#e5483d99 25%,#e5483d00 70%)'}));
+const say=t=>$('talk').textContent=t?BOTS[+$('level').value][0]+': “'+t+'”':'';
+if(!h.length)say('Good luck. Show me what you’ve got.');
+if(heard>=0&&h.length===heard+1){const a=cell(m.from),b=cell(m.to),p=a.getBoundingClientRect(),q=b.getBoundingClientRect(),s=document.createElement('span');
+s.innerHTML=b.innerHTML;s.style.cssText='display:block;width:100%';b.textContent='';b.append(s);b.style.overflow='visible';b.style.position='relative';b.style.zIndex=2;
+if(s.animate)s.animate([{transform:'translate('+(p.left-q.left)+'px,'+(p.top-q.top)+'px)'},{transform:'none'}],{duration:180,easing:'ease-out'});
+const mine=m.color===me;
+tone(over?(game.in_checkmate()&&mine?[523,659,784,1047]:[392,311,233]):game.in_check()?[880,880]:m.captured?[220,150]:[330]);
+if(game.in_check())say(mine?'Check. Nicely spotted.':'Check. Watch your king.');
+else if(m.captured)say(mine?'I’ll want that back.':'Thank you, I’ll take that.');
+else say('')}
+heard=h.length}
 function panels(){
 sync();clocks();
-$('rev').textContent=resigned||game.game_over()?'Review':'Resign';
+const over=resigned||game.game_over();$('rev').textContent=over?'Review game':'Resign';$('new').textContent=over?'Rematch':'Start new game';ending(over);lively(over);$('rev').classList.toggle('quit',!over);
+document.querySelectorAll('[data-side]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.side===me);b.onclick=()=>{if(b.dataset.side!==me)$('side').click()}});
 if(game.game_over())rate(game.in_checkmate()?(game.turn()===me?0:1):.5);
 const bot=BOTS[+$('level').value],got={w:'',b:''},h=game.history({verbose:true});
-h.forEach(m=>{if(m.captured)got[m.color]+=pieceGlyph(m.color,m.captured)+'\uFE0E'});
+h.forEach(m=>{if(m.captured)got[m.color]+=G[m.captured]+'\uFE0E'});
 let diff=0;game.board().forEach(r=>r.forEach(p=>{if(p)diff+=(p.color===me?1:-1)*Math.round(V[p.type]/100)}));
 $('botName').textContent=bot[0]+' ('+(bot[1]??rating)+')';
 let who='';try{who=localStorage.getItem('chessName')||''}catch(e){}
@@ -210,10 +293,36 @@ if(sel){game.moves({square:sel,verbose:true}).forEach(m=>marks[m.to]=(marks[m.to
 paint(game,marks,tap);
 panels();
 $('status').textContent=flag?(flag===me?'You ran out of time.':'The bot ran out of time. You win!'):resigned?'You resigned. Tap New game to play again.':game.in_checkmate()?(game.turn()===me?'Checkmate. The bot wins.':'Checkmate. You win!'):game.in_draw()?'Draw.':game.turn()===me?(game.in_check()?'You’re in check.':'Your move. You’re '+(me==='w'?'White.':'Black.')):'Bot is thinking…'}
-function paint(pos,marks,click,b=$('board'),view=me){b.textContent='';b.classList.toggle('tournament',window.pieceStyle==='Tournament');
+// original piece drawings
+const BASE='<path d="M11 35h23l1 5H10z"/>';
+const SHAPES={
+p:'<path d="M17 20h11l-2 3c.5 5 3 8 5 12H14c2-4 4.500-7 5-12z"/><circle cx="22.500" cy="14" r="6.500"/>',
+r:'<path d="M12 8h5v4h3V8h5v4h3V8h5v9l-4 3v10l3 5H14l3-5V20l-5-3z"/><path class="d" d="M17 20h11M17 30h11"/>',
+b:'<path d="M22.500 10c6 4 10 9 8.500 14-1 3-3 4-3 6l3 5H15l3-5c0-2-2-3-3-6-1.500-5 2.500-10 7.500-14z"/><circle cx="22.500" cy="7" r="3"/><path class="d" d="M25.500 16l-6 8"/>',
+n:'<path d="M14 35c0-8 8-10 9-16l-7 5-5-1-2-4 9-10 1-5 5 4c8 1 12 8 12 16 0 5-2 7-2 11z"/><circle class="e" cx="19" cy="13" r="1.400"/><path class="d" d="M27 11c4 3 5 9 3 15"/>',
+q:'<path d="M14 35l1-7-6-16 8 9 1-13 4.500 12L27 8l1 13 8-9-6 16 1 7z"/><circle cx="9" cy="11" r="2.500"/><circle cx="18" cy="7" r="2.500"/><circle cx="27" cy="7" r="2.500"/><circle cx="36" cy="11" r="2.500"/><path class="d" d="M15 29h15"/>',
+k:'<path d="M20.500 3h4v3h3v4h-3v5h-4v-5h-3V6h3z"/><path d="M22.500 16c3-5 14-4 13 4-.500 5-6 7-6 11l2 4h-18l2-4c0-4-5.500-6-6-11-1-8 10-9 13-4z"/><path class="d" d="M15.500 30h14"/>'};
+const disc=t=>'<circle cx="22.5" cy="22.5" r="18"/><text class="t" x="22.5" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="700">'+t+'</text>';
+const SETS={classic:{...SHAPES,base:BASE},
+modern:{base:'<rect x="11" y="35" width="23" height="5" rx="2.5"/>',
+p:'<path d="M16 35l4-13h5l4 13z"/><circle cx="22.5" cy="17" r="6.5"/>',
+r:'<rect x="15" y="14" width="15" height="21"/><rect x="11" y="7" width="23" height="8" rx="2"/>',
+b:'<ellipse cx="22.5" cy="22" rx="8" ry="13"/><circle cx="22.5" cy="6" r="3"/><path class="d" d="M19 23l7-8"/>',
+n:'<path d="M15 35V22l-6-3 2-6 11-8h4c8 3 9 10 9 17v13z"/><circle class="e" cx="19" cy="13" r="1.6"/>',
+q:'<path d="M15 35l-5-22 8 7 4.5-10 4.5 10 8-7-5 22z"/><circle cx="22.5" cy="6" r="3.5"/>',
+k:'<rect x="14" y="18" width="17" height="17" rx="4"/><path d="M20 3h5v4h4v5h-4v6h-5v-6h-4V7h4z"/>'},
+angular:{base:'<path d="M9 40l3-5h21l3 5z"/>',
+p:'<path d="M22.5 9l7 7-5 5 6 14h-16l6-14-5-5z"/>',
+r:'<path d="M10 7l7 4 5.5-5 5.5 5 7-4-4 11 2 17H12l2-17z"/>',
+b:'<path d="M22.5 4l10 16-6 7 5 8h-18l5-8-6-7z"/><path class="d" d="M25 15l-6 9"/>',
+n:'<path d="M13 35l10-15-9 4-6-5 13-12 1-4 6 5 9 10-4 22z"/><circle class="e" cx="21" cy="13" r="1.5"/>',
+q:'<path d="M14 35L6 10l11 10 5.500-15L28 20l11-10-8 25z"/>',
+k:'<path d="M20 3h5v5h5v5h-5v5h9l2 6-7 11H16L9 24l2-6h9v-5h-5V8h5z"/>'},
+letters:{base:'',p:disc('P'),r:disc('R'),b:disc('B'),n:disc('N'),q:disc('Q'),k:disc('K')}};
+const piece=p=>'<svg class="pc '+p.color+'" viewBox="0 0 45 45" aria-hidden="true">'+Object.entries(SETS).map(([n,x])=>'<g class="'+n+'">'+x[p.type]+x.base+'</g>').join('')+'</svg>';
+function paint(pos,marks,click,b=$('board'),view=me){b.textContent='';
 for(let i=0;i<64;i++){const n=view==='w'?i:63-i,r=n>>3,f=n%8,sq=F[f]+(8-r),p=pos.get(sq),el=document.createElement('button');
-if(p&&window.pieceStyle==='Tournament'){const piece=document.createElement('span');piece.className='piece'+(p.color==='b'?' black':'');piece.textContent=pieceGlyph(p.color,p.type);el.appendChild(piece)}else el.textContent=p?pieceGlyph(p.color,p.type)+'\uFE0E':'';
-el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
+el.innerHTML=p?piece(p):'';el.setAttribute('aria-label',sq+(p?' '+(p.color==='w'?'white ':'black ')+p.type:''));
 el.className=[(r+f)%2?'d':'',p&&p.color==='w'?'w':'',marks[sq]||''].join(' ');el.onclick=()=>click(sq);b.appendChild(el)}}
 function tap(sq){
 if(R)return;
@@ -223,59 +332,74 @@ if(sel&&game.move({from:sel,to:sq,promotion:'q'})){sel=null;draw();next();return
 sel=p&&p.color===me?sq:null;draw()}
 const N={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 // analyse every one of your moves, using the game search as the judge
-async function review(){
-clearTimeout(timer);const hist=game.history({verbose:true}),id=++job,out=[],replay=new Chess();
-if(!hist.some(m=>m.color===me)){$('review').textContent='Make a move first, then review.';next();return}
-R={busy:true};sel=null;
+const LABELS=[['Best','#5fae4f'],['Excellent','#81b64c'],['Good','#95b776'],['Book','#b58863'],['Inaccuracy','#e8b93c'],['Miss','#e8845c'],['Mistake','#e58f2a'],['Blunder','#e5483d']];
+let cache={};
+function progress(t){if(R&&R.busy)$('review').textContent=t;$('endStats').textContent=t}
+async function analyse(){
+const hist=game.history({verbose:true}),id=job,out=[],replay=new Chess(),total=hist.filter(m=>m.color===me).length;
 for(let i=0;i<hist.length;i++){
 const m=hist[i];
 if(m.color===me){
-$('review').textContent='Reviewing move '+(out.length+1)+'…';await new Promise(r=>setTimeout(r,20));if(id!==job)return;
+progress('Rating move '+(out.length+1)+' of '+total+'…');await new Promise(r=>setTimeout(r,20));if(id!==job)return null;
 const fen=replay.fen();game.load(fen);
 let best=null,top=-1e9;
 for(const c of game.moves({verbose:true}).sort((x,y)=>order(y)-order(x))){game.move(c);const v=-search(1,-1e9,-top,1);game.undo();if(v>top){top=v;best=c}}
 game.move(m.san);let got=-search(1,-1e9,1e9,1);
 let reply=game.moves({verbose:true}).filter(c=>c.captured).sort((x,y)=>order(y)-order(x))[0];
 game.undo();
+game.reset();hist.forEach(x=>game.move(x.san));
 try{const a=await ask(fen,400,20),t=new Chess(fen);t.move(m.san);let after,hit=null;
 if(t.in_checkmate())after=100000;else if(t.game_over())after=0;else{const b=await ask(t.fen(),400,20);after=-b.cp;hit=t.moves({verbose:true}).find(c=>c.from+c.to===b.move.slice(0,4)&&c.captured)}
-const bm=new Chess(fen).move(uci(a.move));if(bm){best=bm;top=a.cp;got=after;reply=hit}}catch(e){}
-if(id!==job)return;
+const bm=new Chess(fen).move(uci(a.move));if(id!==job)return null;if(bm){best=bm;top=a.cp;got=after;reply=hit}}catch(e){}
+if(id!==job)return null;
 const loss=m.san===best.san?0:Math.max(0,top-got);
-const label=loss<30?'Great':loss<80?'Good':loss<180?'Inaccuracy':loss<350?'Mistake':'Blunder';
+const line=hist.slice(0,i+1).map(x=>x.san).join(' ');
+const book=OPEN.some(o=>(o.moves.join(' ')+' ').startsWith(line+' '));
+const missed=loss>=150&&(top>90000||(best.captured&&V[best.captured]>=300&&!m.captured));
+const label=book?'Book':m.san===best.san?'Best':loss<20?'Excellent':loss<60?'Good':missed?'Miss':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';
 let why='';
-if(loss>=80){
+if(loss>=60&&!book){
 if(top>90000)why='You had a forced checkmate starting with '+best.san+'.';
 else if(got< -90000)why='This lets your opponent force checkmate.';
 else if(reply&&loss>=180&&V[reply.captured]>=300)why='Check the reply '+reply.san+': it can take your '+N[reply.captured]+'.';
 else if(best.captured)why='You could have captured the '+N[best.captured]+' with '+best.san+'.';
 else why=best.san+' kept a stronger position.';
 why+=' Before moving, look at every check and capture for both sides.'}
-out.push({fen,m,best,label,loss,why,no:Math.floor(i/2)+1});if(loss>=180)keep(fen,m.san,best.san)}
+out.push({fen,m,best,label,loss,why,no:Math.floor(i/2)+1});if(loss>=180&&!book)keep(fen,m.san,best.san)}
 replay.move(m.san)}
-game.reset();hist.forEach(m=>game.move(m.san));
+return out}
+function getReview(){const key=me+game.history().join(' ');if(cache.key!==key)cache={key,p:analyse()};return cache.p}
+function stats(out){const el=$('endStats');el.textContent=out.length?'':'No moves to rate.';if(!out.length)return;
+for(const [name,colour] of LABELS){const row=document.createElement('div'),count=out.filter(x=>x.label===name).length,b=document.createElement('b');
+row.textContent=name;b.textContent=count;row.append(b);row.style.borderLeftColor=colour;row.style.opacity=count?1:.45;el.append(row)}}
+async function review(){
+clearTimeout(timer);const id=job;
+if(!game.history({verbose:true}).some(m=>m.color===me)){$('review').textContent='Make a move first, then review.';next();return}
+R={busy:true};sel=null;$('review').textContent='Reviewing your game…';
+const out=await getReview();if(!out||id!==job)return;
 R={out,i:0};show()}
 function show(){
 if(R.busy)return;
 const o=R.out[R.i],pos=new Chess(o.fen),marks={};
-const bad=o.loss>=80;
+const bad=!!o.why;
 marks[o.m.from]=marks[o.m.to]=bad?'bad':'last';
 if(bad)marks[o.best.from]=marks[o.best.to]='good';
 paint(pos,marks,()=>{});
 $('status').textContent='Review: position before your move '+o.no+'.';
 const count=l=>R.out.filter(x=>x.label===l).length;
-$('review').innerHTML='<p><b>'+o.no+'. '+o.m.san+': '+o.label+'</b></p><p>'+(bad?o.why+' Red is your move, blue is better ('+o.best.san+').':'Solid choice. Your move is outlined.')+'</p><div class="bar"><button id="pv">Previous</button><button id="nx">Next</button><button id="worst">Next mistake</button><button id="back">Back to game</button></div><p>Great '+count('Great')+', good '+count('Good')+', inaccuracies '+count('Inaccuracy')+', mistakes '+count('Mistake')+', blunders '+count('Blunder')+'</p>';
+$('review').innerHTML='<p><b>'+o.no+'. '+o.m.san+': '+o.label+'</b></p><p>'+(bad?o.why+' Red is your move, blue is better ('+o.best.san+').':'Solid choice. Your move is outlined.')+'</p><div class="bar"><button id="pv">Previous</button><button id="nx">Next</button><button id="worst">Next mistake</button><button id="back">Back to game</button></div><p>'+LABELS.map(l=>l[0]+' '+count(l[0])).join(' · ')+'</p>';
 $('pv').onclick=()=>{R.i=Math.max(0,R.i-1);show()};
 $('nx').onclick=()=>{R.i=Math.min(R.out.length-1,R.i+1);show()};
-$('worst').onclick=()=>{for(let k=1;k<=R.out.length;k++){const x=(R.i+k)%R.out.length;if(R.out[x].loss>=80){R.i=x;break}}show()};
+$('worst').onclick=()=>{for(let k=1;k<=R.out.length;k++){const x=(R.i+k)%R.out.length;if(R.out[x].why){R.i=x;break}}show()};
 $('back').onclick=()=>{R=null;$('review').textContent='';draw();next()}}
 function next(){if(!resigned&&!game.game_over()&&game.turn()!==me)timer=setTimeout(botMove,250)}
-function reset(){done=undone=resigned=false;newClock();clearTimeout(timer);job++;R=null;$('review').textContent='';game.reset();sel=null;draw();next()}
+function reset(){cache={};done=undone=resigned=seen=false;$('end').hidden=true;newClock();clearTimeout(timer);job++;R=null;$('review').textContent='';game.reset();sel=null;draw();next()}
 $('new').onclick=reset;
+$('rand').onclick=()=>{me=Math.random()<.5?'w':'b';reset()};
 $('side').onclick=()=>{me=me==='w'?'b':'w';reset()};
 $('rev').onclick=()=>{if(R)return;
-if(!game.game_over()&&!resigned){if(!game.history().length)return;clearTimeout(timer);resigned=true;rate(0);draw()}
-review()};
+if(!game.game_over()&&!resigned){if(!game.history().length)return;clearTimeout(timer);resigned=true;rate(0);draw();return}
+seen=true;$('end').hidden=true;review()};
 $('level').onchange=reset;
 $('undo').onclick=()=>{if(R||done||!game.history().length)return;undone=true;clearTimeout(timer);sel=null;
 if(game.turn()===me){if(game.history().length>1){game.undo();game.undo()}}else game.undo();
@@ -470,10 +594,10 @@ $('retry').onclick=()=>lesson(n);
 $('nextL').onclick=()=>{const c=LESSONS[n][0],ids=LESSONS.map((l,i)=>i).filter(i=>LESSONS[i][0]===c);lesson(ids[(ids.indexOf(n)+1)%ids.length])};
 $('show').onclick=()=>{lesson(n);const m=pos.moves({verbose:true}).find(x=>x.san===LESSONS[n][4][0]);board({[m.from]:'good',[m.to]:'good'});$('fb').textContent='The move is '+m.san+'.'};
 const SECTIONS={course:[0,1,3,4],tactics:[2],puzzles:[5],mistakes:[6]},navs=document.querySelectorAll('nav button');
-navs.forEach(b=>b.onclick=()=>{const s=b.dataset.s,cats=SECTIONS[s];navs.forEach(x=>x.setAttribute('aria-pressed',x===b));
-$('play').hidden=s!=='play';$('course').hidden=s==='play';if(!cats)return;
+navs.forEach(b=>b.onclick=()=>{scrollTo(0,0);const s=b.dataset.s,cats=SECTIONS[s];navs.forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('play').hidden=s!=='play';$('course').hidden=!cats;const info=s==='openings'||s==='guide';if($('style')){$('style').hidden=s!=='style';if(s==='style')$('preview').innerHTML=$('board').innerHTML}$('info').hidden=!info;if(info)openInfo(s);if(!cats)return;
 const empty=!LESSONS.some(l=>cats.includes(l[0]));document.querySelectorAll('#course button:not(.board button)').forEach(x=>x.disabled=empty);$('pick').hidden=empty;
-if(empty){$('cat').hidden=true;$('lb').textContent='';$('fb').textContent='';$('text').textContent='No blunders saved yet. Finish a game and tap Review.';return}
+if(empty){$('cat').hidden=true;$('lb').textContent='';$('fb').textContent='';$('text').textContent='No blunders saved yet. Finish a game and tap Review game.';return}
 $('cat').innerHTML=cats.map(c=>'<option value="'+c+'">'+CATS[c]+'</option>').join('');$('cat').hidden=cats.length<2;
 const todo=LESSONS.findIndex((l,i)=>cats.includes(l[0])&&!passed.includes(i));lesson(todo<0?LESSONS.findIndex(l=>cats.includes(l[0])):todo)});
 list();lesson(Math.max(0,LESSONS.findIndex((l,i)=>!passed.includes(i))));
@@ -500,30 +624,78 @@ for(const [title,ids] of [['Adaptive',[5]],['Practice bots, easiest first',[0,1,
 const g=group(bots,title);ids.forEach(i=>chip(g,BOTS[i][0].replace('Stockfish','Level'),BOTS[i][1]?'~'+BOTS[i][1]:'matches you',+$('level').value===i,()=>$('level').value=i))}
 for(const [title,list] of Object.entries(TIMES)){const g=group(times,title);list.forEach(t=>chip(g,label(t),'',label(t)===label(tc),()=>tc=t))}
 const bot=BOTS[+$('level').value];$('chosenBot').textContent=bot[0]+(bot[1]?' (~'+bot[1]+')':' (matches you)');$('chosenTime').textContent=label(tc)}
+// openings: [name, your side, about, moves, note for each move]
+const OPEN=[
+['Italian Game','w','A natural first opening. Aim at f7, castle early, then push d4. Watch for your e4 pawn.','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O','Takes the centre|Black matches|Develops and hits e5|Defends e5|Eyes f7|Eyes f2|Prepares d4|Attacks e4|Protects e4|Protects e5|King safe|King safe'],
+['Ruy Lopez','w','Long-term pressure on the knight guarding e5. Use it once you like patient play.','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','Centre|Centre|Hits e5|Defends|Pressures the defender|Asks the bishop|Keeps the pressure|Hits e4|King safe|Prepares to castle'],
+['Scotch Game','w','Opens the centre at once, giving your pieces room. Good if you like open games.','e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4','Centre|Centre|Develops|Defends|Strikes the centre|Trades|Central knight|Hits e4|Defends e4|Pins the defender'],
+['Queen’s Gambit','w','Offer the c-pawn to pull Black’s pawn from the centre. You can usually win it back.','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O','Centre|Holds the centre|Challenges d5|Supports d5|Adds pressure|Defends|Pins the knight|Breaks the pin|Frees your bishop|King safe'],
+['London System','w','The same simple setup against most replies. Low on theory and solid.','d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6','Centre|Centre|Bishop out first|Develops|Builds the chain|Solid|Controls e5|Hits d4|Supports d4|Adds pressure'],
+['Sicilian Defence','b','Black’s fighting reply to e4: unbalanced positions with chances for both sides.','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','White takes the centre|Fights for d4|Develops|Controls e5|Opens the centre|Swaps a side pawn for a centre pawn|Recaptures|Hits e4|Defends|Stops pieces using b5'],
+['French Defence','b','A sturdy wall against e4. Attack White’s centre with c5. Your light bishop can get stuck.','e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6','White’s centre|Prepares d5|Big centre|Challenges e4|Gains space|Attacks the base|Supports d4|More pressure|Defends d4|Hits d4 and b2'],
+['Caro-Kann','b','Solid against e4, and your light bishop gets out before e6.','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6','Centre|Prepares d5|Big centre|Challenges|Defends|Trades|Central knight|Develops freely|Hits the bishop|Retreats safely'],
+['King’s Indian','b','Let White build a centre, then strike it with e5. Sharp, attacking play.','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','Centre|Controls e4|More space|Makes room for the bishop|Develops|Aims down the diagonal|Full centre|Prepares e5|Develops|Safe, ready to strike'],
+['Scandinavian','b','Challenges e4 on move one. Easy to learn, but your queen comes out early.','e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6','Centre|Strikes at once|Takes|Takes back|Gains time on the queen|Safe square|Centre|Develops']
+].map(o=>({name:o[0],side:o[1],about:o[2],moves:o[3].split(' '),notes:o[4].split('|')}));
+// guide examples: [name, about, position, moves]
+const DEMOS=[
+['Fork','One piece attacks two. The knight checks the king, then takes the rook.','r3k3/8/8/3N4/8/8/8/4K3 w - -','Nc7+ Kd7 Nxa8'],
+['Pin','The queen cannot leave the line without exposing her king, so trade a bishop for her.','4k3/8/2q5/8/P7/8/8/4KB2 w - -','Bb5 Qxb5 axb5'],
+['Skewer','Check the king. When it moves, take the queen behind it.','4q3/8/8/4k3/8/8/8/R5K1 w - -','Re1+ Kd4 Rxe8'],
+['Discovered attack','Moving the bishop gives check and opens the rook onto the queen.','3q4/6k1/8/8/8/8/3B4/3R2K1 w - -','Bc3+ Kg6 Rxd8'],
+['Back-rank mate','A king trapped behind its own pawns is mated along the back row.','6k1/5ppp/8/8/8/8/8/R5K1 w - -','Ra8#'],
+['Castling','King moves two towards the rook. Not allowed out of, through or into check, or after either has moved.','r3k3/8/8/8/8/8/8/4K2R w Kq -','O-O O-O-O'],
+['En passant','A pawn that jumps two squares past yours can be taken as if it moved one, but only straight away.','4k3/3p4/8/4P3/8/8/8/4K3 b - -','d5 exd6'],
+['Promotion','A pawn reaching the far end becomes a queen, rook, bishop or knight. This app picks a queen.','8/1P5k/8/8/8/8/8/6K1 w - -','b8=Q'],
+['Stalemate trap','No legal move and no check is a draw. Do not do this when winning.','7k/8/5K2/8/8/8/8/6Q1 w - -','Qg6']
+].map(d=>({name:d[0],side:d[2].split(' ')[1],about:d[1],fen:d[2]+' 0 1',moves:d[3].split(' '),notes:[]}));
+let set=OPEN,cur,ig,at=0,mine=false,held=null,wait=null;
+function openInfo(s){set=s==='openings'?OPEN:DEMOS;$('ref').hidden=s!=='guide';$('item').innerHTML=set.map((x,i)=>'<option value="'+i+'">'+x.name+'</option>').join('');start(0)}
+function go(count){ig=cur.fen?new Chess(cur.fen):new Chess();for(at=0;at<count;at++)ig.move(cur.moves[at]);held=null;view()}
+function start(i){clearTimeout(wait);cur=set[i];mine=false;$('about').textContent=cur.about+(cur.fen?'':' You play '+(cur.side==='w'?'White.':'Black.'));go(0)}
+function view(marks={},msg){const h=ig.history({verbose:true}),l=h[h.length-1];if(l&&!held)marks[l.from]=marks[l.to]='last';
+paint(ig,marks,tapInfo,$('ib'),cur.side);
+$('note').textContent=msg||(at?cur.moves[at-1]+(cur.notes[at-1]?': '+cur.notes[at-1]:''):mine?'Your turn to find the moves.':'Tap Next move to watch.')+(at===cur.moves.length?' · End of line.':'');
+$('step').textContent=mine?'Hint':'Next move';$('try').textContent=mine?'Stop playing':'Play it yourself'}
+function reply(){if(mine&&at<cur.moves.length&&ig.turn()!==cur.side)wait=setTimeout(()=>{ig.move(cur.moves[at++]);view();reply()},700)}
+function tapInfo(sq){if(!mine||at>=cur.moves.length||ig.turn()!==cur.side)return;const p=ig.get(sq);
+if(held){const m=ig.move({from:held,to:sq,promotion:'q'});if(m){held=null;if(m.san===cur.moves[at]){at++;view();reply()}else{ig.undo();view({},'Not the move in this line. Try again or tap Hint.')}return}}
+held=p&&p.color===cur.side?sq:null;const marks={};if(held){ig.moves({square:held,verbose:true}).forEach(m=>marks[m.to]='to');marks[held]='sel'}view(marks)}
+$('item').onchange=()=>start(+$('item').value);
+$('prev').onclick=()=>{clearTimeout(wait);mine=false;go(Math.max(0,at-1))};
+$('step').onclick=()=>{if(at>=cur.moves.length)return;if(!mine){ig.move(cur.moves[at++]);view();return}
+if(ig.turn()!==cur.side)return;const m=ig.move(cur.moves[at]);ig.undo();held=null;view({[m.from]:'good',[m.to]:'good'},'Play '+m.san+'.')};
+$('try').onclick=()=>{clearTimeout(wait);mine=!mine;go(0);reply()};
 load();picker();draw();next();
-document.addEventListener('pieceStyleChanged',()=>draw());
 }
 </script>
 <script>
 (()=>{const T={Green:['#ebecd0','#739552'],Wood:['#f0d9b5','#a8754f'],Ocean:['#dee8ee','#4f7f9f'],Purple:['#ece7f4','#8266a8'],Pink:['#fbe7ec','#c46b86'],Slate:['#dfe1e3','#69727c']};
-const play=document.getElementById('play'),box=document.createElement('details');
-box.innerHTML='<summary>⚙\uFE0E Settings</summary><p>Board theme</p><div class="bar"></div><p>Background</p><div class="bar"></div><p>Piece style</p><div class="bar"></div>';
-play.append(document.getElementById('new').parentNode,box);
-const [a,b,c]=box.querySelectorAll('.bar'),root=document.documentElement;
+const play=document.getElementById('play'),box=document.createElement('section');box.id='style';box.hidden=true;
+box.innerHTML='<h2>Settings</h2><div id="preview" class="board" inert></div><p>Ready-made looks</p><div class="bar"></div><p>Piece shape</p><div class="bar"></div><p>Piece colour</p><div class="bar"></div><p>Board colour</p><div class="bar"></div><p>Background</p><div class="bar"></div>';
+play.append(document.getElementById('new').parentNode);document.querySelector('main').insertBefore(box,document.querySelector('nav'));
+const [looks,shapes,pieces,a,b]=box.querySelectorAll('.bar'),root=document.documentElement;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const theme=n=>{const c=T[n]||T.Green;root.style.setProperty('--light',c[0]);root.style.setProperty('--dark',c[1]);put('chessTheme',n)};
 const mode=m=>{if(m==='light'||m==='dark')root.dataset.theme=m;else delete root.dataset.theme;put('chessMode',m)};
 const add=(el,label,fn,colour)=>{const x=document.createElement('button');x.textContent=label;if(colour)x.style.borderBottom='5px solid '+colour;x.onclick=fn;el.append(x)};
 Object.keys(T).forEach(n=>add(a,n,()=>theme(n),T[n][1]));
 ['Auto','Light','Dark'].forEach(n=>add(b,n,()=>mode(n.toLowerCase())));
-const piece=(n)=>{window.pieceStyle=n;put('chessPieceStyle',n);document.dispatchEvent(new Event('pieceStyleChanged'))};
-Object.keys(window.PieceLooks).forEach(n=>add(c,n,()=>piece(n)));
-window.pieceStyle=get('chessPieceStyle')||'Classic';
-document.dispatchEvent(new Event('pieceStyleChanged'));
 const name=document.createElement('input');name.maxLength=16;name.placeholder='Your name';name.setAttribute('aria-label','Your name');name.value=get('chessName')||'';
 name.style.cssText='font:inherit;width:100%;margin-top:12px;padding:10px;border-radius:12px;border:1px solid #8885;background:transparent;color:inherit';
 name.oninput=()=>{put('chessName',name.value);const y=document.getElementById('youName');y.textContent=(name.value||'You')+y.textContent.slice(y.textContent.lastIndexOf(' ('))};
 box.append(name);
+const snd=document.createElement('div');snd.className='bar';const label=()=>'Sound: '+(get('chessSound')==='off'?'Off':'On');
+add(snd,label(),()=>{put('chessSound',get('chessSound')==='off'?'on':'off');snd.firstChild.textContent=label()});box.append(snd);
+// piece colours: white fill, white line, black fill, black line, black detail
+const P={Classic:['#fbf8ef','#26221d','#35312d','#0d0c0b','#d8d2c4'],Wood:['#f3d7a6','#5a3413','#7a4520','#2c1606','#f0cf9c'],Marble:['#f4f7f9','#5b6b76','#56646e','#202a31','#e3ebf0'],Royal:['#ffd76a','#5c4300','#23336b','#0a1030','#ffd76a'],Ruby:['#fff4f2','#5c1a1f','#a3262f','#3d070c','#ffd9d6'],Neon:['#10222b','#3ff2ff','#2a1030','#ff4fd8','#ff4fd8']};
+const skin=n=>{const c=P[n]||P.Classic;['--wf','--ws','--bf','--bs','--bd'].forEach((k,i)=>root.style.setProperty(k,c[i]));put('chessPieces',n)};
+Object.keys(P).forEach(n=>add(pieces,n,()=>skin(n),P[n][0]));
+[['Club','Classic','Green','auto'],['Study','Wood','Wood','light'],['Midnight','Neon','Slate','dark'],['Arctic','Marble','Ocean','light'],['Royal','Royal','Purple','dark']].forEach(l=>add(looks,l[0],()=>{skin(l[1]);theme(l[2]);mode(l[3])}));
+const shape=n=>{root.dataset.set=n;put('chessShape',n)};
+['Classic','Modern','Angular','Letters'].forEach(n=>add(shapes,n,()=>shape(n.toLowerCase())));
+shape(get('chessShape')||'classic');
+skin(get('chessPieces')||'Classic');
 theme(get('chessTheme')||'Green');mode(get('chessMode')||'auto');
 })();
 </script>
